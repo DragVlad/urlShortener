@@ -80,7 +80,6 @@ jobs:
           retention-days: 2
 
   build-and-push:
-    runs-on: [self-hosted, local]
     needs: build-and-test
     permissions:
       contents: read
@@ -111,7 +110,6 @@ jobs:
           push: true
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.vars.outputs.TAG }}
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
           cache-from: type=local,src=/tmp/.buildx-cache
           cache-to: type=local,dest=/tmp/.buildx-cache-new,mode=max
 
