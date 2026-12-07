@@ -80,7 +80,7 @@ jobs:
           retention-days: 2
 
   build-and-push:
-    runs-on: local
+    runs-on: self-hosted
     needs: build-and-test
     permissions:
       contents: read
