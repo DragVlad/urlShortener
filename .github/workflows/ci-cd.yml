@@ -1,79 +1,40 @@
-name: CI/CD
-
-on:
-  push:
-    branches: [ "main", "master" ]
-  pull_request:
-    branches: [ "main", "master" ]
-  workflow_dispatch:
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
-permissions:
-  contents: read
-  packages: write
-  security-events: write
-
-env:
-  JAVA_VERSION: '21'
-  REGISTRY: ghcr.io
-  PROJECT_DIR: "app"
-  SMOKE_STRICT: "false"
-
-jobs:
-  lint:
-    name: Lint & Static Analysis
-    runs-on: ubuntu-26.04
-    defaults:
-      run:
-        working-directory: ${{ env.PROJECT_DIR }}
+  build-and-push:
+    runs-on: [self-hosted, local]
+    needs: build-and-test
+    permissions:
+      contents: read
+      packages: write
 
     steps:
-      - name: Checkout code
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up JDK ${{ env.JAVA_VERSION }}
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: ${{ env.JAVA_VERSION }}
-          cache: 'maven'
-          cache-dependency-path: ${{ env.PROJECT_DIR }}/pom.xml
-
-      - name: Spotless (check only)
-        run: mvn -B -ntp spotless:check
-
-      - name: Checkstyle
-        run: mvn -B -ntp checkstyle:check
-
-  build-and-test:
-    name: Build & Test (Maven)
-    runs-on: ubuntu-26.04
-    needs: lint
-    defaults:
-      run:
-        working-directory: ${{ env.PROJECT_DIR }}
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up JDK ${{ env.JAVA_VERSION }}
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: ${{ env.JAVA_VERSION }}
-          cache: 'maven'
-          cache-dependency-path: ${{ env.PROJECT_DIR }}/pom.xml
-
-      - name: Build & Test (verify)
-        run: mvn -B -ntp verify   # compile + test + package + integration-test
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
+      - name: Download app artifact
+        uses: actions/download-artifact@v4
         with:
           name: app-jar
-          path: ${{ env.PROJECT_DIR }}/target/*.jar
-          retention-days: 2
+          path: ${{ env.PROJECT_DIR }}/target
+
+      - name: Set up tag
+        id: vars
+        run: echo "TAG=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.vars.outputs.TAG }}
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+          cache-from: type=local,src=/tmp/.buildx-cache
+          cache-to: type=local,dest=/tmp/.buildx-cache-new,mode=max
+
+      - name: Rotate buildx cache
+        run: |
+          rm -rf /tmp/.buildx-cache
+          mv /tmp/.buildx-cache-new /tmp/.buildx-cache
