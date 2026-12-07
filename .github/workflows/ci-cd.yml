@@ -18,7 +18,6 @@ permissions:
 
 env:
   JAVA_VERSION: '21'
-  REGISTRY: ghcr.io
   PROJECT_DIR: "app"
   SMOKE_STRICT: "false"
   REGISTRY: localhost:5000
