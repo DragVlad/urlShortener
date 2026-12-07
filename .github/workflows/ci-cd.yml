@@ -80,7 +80,7 @@ jobs:
           retention-days: 2
 
   build-and-push:
-    runs-on: ubuntu-26.04
+    runs-on: [self-hosted, local]
     needs: build-and-test
     permissions:
       contents: read
