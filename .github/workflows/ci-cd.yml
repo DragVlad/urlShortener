@@ -26,7 +26,7 @@ env:
 jobs:
   lint:
     name: Lint & Static Analysis
-    runs-on: ubuntu-26.04
+    runs-on: self-hosted
     defaults:
       run:
         working-directory: ${{ env.PROJECT_DIR }}
@@ -51,7 +51,7 @@ jobs:
 
   build-and-test:
     name: Build & Test (Maven)
-    runs-on: ubuntu-26.04
+    runs-on: self-hosted
     needs: lint
     defaults:
       run:
@@ -80,7 +80,7 @@ jobs:
           retention-days: 2
 
   build-and-push:
-    runs-on: [self-hosted, local]
+    runs-on: self-hosted
     needs: build-and-test
     permissions:
       contents: read
@@ -100,21 +100,18 @@ jobs:
         id: vars
         run: echo "TAG=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build and push image
-        uses: docker/build-push-action@v6
-        with:
-          context: ${{ env.PROJECT_DIR }}
-          file: ${{ env.PROJECT_DIR }}/Dockerfile
-          push: true
-          tags: |
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.vars.outputs.TAG }}
-          cache-from: type=local,src=/tmp/.buildx-cache
-          cache-to: type=local,dest=/tmp/.buildx-cache-new,mode=max
-
-      - name: Rotate buildx cache
+      - name: Build image
         run: |
-          rm -rf /tmp/.buildx-cache
-          mv /tmp/.buildx-cache-new /tmp/.buildx-cache
+          docker build \
+            -t localhost:5000/my-java-app:${{ steps.vars.outputs.TAG }} \
+            -f ${{ env.PROJECT_DIR }}/Dockerfile \
+            ${{ env.PROJECT_DIR }}
+
+      - name: Push image
+        run: |
+          docker push localhost:5000/my-java-app:${{ steps.vars.outputs.TAG }}
+
+      - name: Verify image in registry
+        run: |
+          curl -fsS http://localhost:5000/v2/_catalog
+          curl -fsS http://localhost:5000/v2/my-java-app/tags/list
