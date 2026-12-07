@@ -106,7 +106,7 @@ jobs:
       - name: Build and push image
         uses: docker/build-push-action@v6
         with:
-          context: context: ${{ env.PROJECT_DIR }}
+          context: ${{ env.PROJECT_DIR }}
           file: ./Dockerfile
           push: true
           tags: |
