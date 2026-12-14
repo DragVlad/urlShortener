@@ -18,8 +18,7 @@ permissions:
 
 env:
   JAVA_VERSION: '21'
-  PROJECT_DIR: "app"
-  SMOKE_STRICT: "false"
+  PROJECT_DIR: 'app'
   REGISTRY: localhost:5000
   IMAGE_NAME: url-shortener
 
