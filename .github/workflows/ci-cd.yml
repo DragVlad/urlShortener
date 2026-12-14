@@ -58,12 +58,12 @@ jobs:
       - name: Run Semgrep
         run: |
           docker run --rm -v "$PWD:/src" \
-            returntocorp/semgrep:latest \
+            returntocorp/semgrep:1.186.0 \
             semgrep scan --config=auto --sarif --output=/src/semgrep.sarif /src
 
       - name: Upload Semgrep SARIF to GitHub Security
         if: always()
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: semgrep.sarif
 
@@ -96,7 +96,7 @@ jobs:
 
       - name: Upload Trivy SCA SARIF
         if: always()
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: trivy-sca.sarif
 
@@ -212,12 +212,6 @@ jobs:
           output: 'trivy-image.sarif'
           severity: 'CRITICAL,HIGH'
           exit-code: '0'
-
-      - name: Upload Trivy image SARIF
-        if: always()
-        uses: github/codeql-action/upload-sarif@v3
-        with:
-          sarif_file: trivy-image.sarif
 
       - name: Push image
         run: |
