@@ -50,6 +50,7 @@ jobs:
   sast:
     name: SAST (Semgrep)
     runs-on: self-hosted
+    needs: secret-scan
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -78,6 +79,7 @@ jobs:
   sca:
     name: SCA (Trivy filesystem)
     runs-on: self-hosted
+    needs: sast
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -98,6 +100,16 @@ jobs:
         with:
           sarif_file: trivy-sca.sarif
 
+      - name: Run Trivy config scan (Dockerfile misconfig)
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'config'
+          scan-ref: '${{ env.PROJECT_DIR }}'
+          format: 'sarif'
+          output: 'trivy-config.sarif'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '0'
+
       - name: Upload Trivy SCA report
         if: always()
         uses: actions/upload-artifact@v4
@@ -110,6 +122,7 @@ jobs:
   lint:
     name: Lint & Static Analysis
     runs-on: self-hosted
+    needs: sca
     defaults:
       run:
         working-directory: ${{ env.PROJECT_DIR }}
@@ -189,6 +202,22 @@ jobs:
             -t ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.vars.outputs.TAG }} \
             -f ${{ env.PROJECT_DIR }}/Dockerfile \
             ${{ env.PROJECT_DIR }}
+      
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'image'
+          image-ref: '${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.vars.outputs.TAG }}'
+          format: 'sarif'
+          output: 'trivy-image.sarif'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '0'
+
+      - name: Upload Trivy image SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-image.sarif
 
       - name: Push image
         run: |
