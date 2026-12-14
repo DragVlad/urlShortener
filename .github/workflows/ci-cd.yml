@@ -103,15 +103,15 @@ jobs:
       - name: Build image
         run: |
           docker build \
-            -t ${{ env.IMAGE_NAME }}:${{ steps.vars.outputs.TAG }} \
+            -t ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.vars.outputs.TAG }} \
             -f ${{ env.PROJECT_DIR }}/Dockerfile \
             ${{ env.PROJECT_DIR }}
 
       - name: Push image
         run: |
-          docker push  ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.vars.outputs.TAG }}
+          docker push ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.vars.outputs.TAG }}
 
       - name: Verify image in registry
         run: |
           curl -fsS http://${{ env.REGISTRY }}/v2/_catalog
-          curl -fsS http://${{ env.REGISTRY }}/v2/my-java-app/tags/list
+          curl -fsS http://${{ env.REGISTRY }}/v2/url-shortener/tags/list
