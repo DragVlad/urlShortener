@@ -21,7 +21,7 @@ env:
   PROJECT_DIR: "app"
   SMOKE_STRICT: "false"
   REGISTRY: localhost:5000
-  IMAGE_NAME: my-java-app
+  IMAGE_NAME: url-shortener
 
 jobs:
   lint:
@@ -103,15 +103,15 @@ jobs:
       - name: Build image
         run: |
           docker build \
-            -t localhost:5000/my-java-app:${{ steps.vars.outputs.TAG }} \
+            -t ${{ env.IMAGE_NAME }}:${{ steps.vars.outputs.TAG }} \
             -f ${{ env.PROJECT_DIR }}/Dockerfile \
             ${{ env.PROJECT_DIR }}
 
       - name: Push image
         run: |
-          docker push localhost:5000/my-java-app:${{ steps.vars.outputs.TAG }}
+          docker push ${{ env.IMAGE_NAME }}:${{ steps.vars.outputs.TAG }}
 
       - name: Verify image in registry
         run: |
-          curl -fsS http://localhost:5000/v2/_catalog
-          curl -fsS http://localhost:5000/v2/my-java-app/tags/list
+          curl -fsS http://${{ env.REGISTRY }}/v2/_catalog
+          curl -fsS http://${{ env.REGISTRY }}/v2/my-java-app/tags/list
