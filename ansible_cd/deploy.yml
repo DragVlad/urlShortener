@@ -1,0 +1,6 @@
+---
+- name: Деплой urlShortener app на сервер
+  hosts: app_servers
+  become: yes
+  roles:
+    - role: delivery_app
