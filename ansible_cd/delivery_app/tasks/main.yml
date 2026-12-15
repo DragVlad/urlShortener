@@ -1,11 +1,22 @@
 ---
-- name: Pull image from registry
+- name: Stop and remove old container
+  community.docker.docker_container:
+    name: url-shortener
+    state: absent
+    force_kill: true
+
+- name: Remove unused images
+  ansible.builtin.shell: docker image prune -af
+  changed_when: false
+  failed_when: false
+
+- name: Pull new image
   community.docker.docker_image:
     name: "192.168.0.14:5000/url-shortener:{{ image_tag }}"
     source: pull
-  register: pull_result
+    force_source: true
 
-- name: Run container (idempotent)
+- name: Run new container
   community.docker.docker_container:
     name: url-shortener
     image: "192.168.0.14:5000/url-shortener:{{ image_tag }}"
@@ -13,3 +24,4 @@
     restart_policy: unless-stopped
     interactive: true
     tty: true
+    pull: false
