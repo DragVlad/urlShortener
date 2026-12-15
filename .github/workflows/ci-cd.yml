@@ -222,17 +222,17 @@ jobs:
           curl -fsS http://${{ env.REGISTRY }}/v2/url-shortener/tags/list
 
   deploy:
-      name: Deploy via Ansible
-      runs-on: self-hosted
-      needs: build-and-push
-      steps:
-        - name: Checkout code
-          uses: actions/checkout@v6
+    name: Deploy via Ansible
+    runs-on: self-hosted
+    needs: build-and-push
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
 
-        - name: Run Ansible playbook
-          run: |
-            cd ansible_cd
-            ansible-playbook -i inventory.ini deploy.yml \
-              -e "image_tag=${{ github.sha }}"
-          env:
-            ANSIBLE_HOST_KEY_CHECKING: "False"
+      - name: Run Ansible playbook
+        run: |
+          cd ansible_cd
+          ansible-playbook -i inventory.ini deploy.yml \
+            -e "image_tag=${GITHUB_SHA::7}"
+        env:
+          ANSIBLE_HOST_KEY_CHECKING: "False"

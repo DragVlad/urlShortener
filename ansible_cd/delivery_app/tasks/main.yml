@@ -1,14 +1,14 @@
 ---
 - name: Pull image from registry
   community.docker.docker_image:
-    name: "192.168.0.14:5000/url-shortener:2762749"
+    name: "192.168.0.14:5000/url-shortener:{{ image_tag }}"
     source: pull
   register: pull_result
 
 - name: Run container (idempotent)
   community.docker.docker_container:
     name: url-shortener
-    image: "192.168.0.14:5000/url-shortener:2762749"
+    image: "192.168.0.14:5000/url-shortener:{{ image_tag }}"
     state: started
     restart_policy: unless-stopped
     interactive: true
